@@ -1,0 +1,256 @@
+{
+  "collected_at": "2026-11-30T03:00:00Z",
+  "gcp": {
+    "projects": {
+      "demo-prod": {
+        "iam_policy": {
+          "bindings": [
+            {
+              "role": "roles/owner",
+              "members": [
+                "group:break-glass@example.com"
+              ]
+            },
+            {
+              "role": "roles/editor",
+              "members": [
+                "user:dev@example.com",
+                "serviceAccount:ci@demo-prod.iam.gserviceaccount.com"
+              ]
+            },
+            {
+              "role": "roles/viewer",
+              "members": [
+                "group:engineering@example.com"
+              ]
+            }
+          ]
+        },
+        "buckets": [
+          {
+            "name": "demo-prod-static-assets",
+            "iam_policy": {
+              "bindings": [
+                {
+                  "role": "roles/storage.objectViewer",
+                  "members": [
+                    "allUsers"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "name": "demo-prod-backups",
+            "iam_policy": {
+              "bindings": [
+                {
+                  "role": "roles/storage.admin",
+                  "members": [
+                    "group:sre@example.com"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "firewalls": [
+          {
+            "name": "allow-ssh-anywhere",
+            "direction": "INGRESS",
+            "sourceRanges": [
+              "0.0.0.0/0"
+            ],
+            "allowed": [
+              {
+                "IPProtocol": "tcp",
+                "ports": [
+                  "22"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "allow-iap-ssh",
+            "direction": "INGRESS",
+            "sourceRanges": [
+              "35.235.240.0/20"
+            ],
+            "allowed": [
+              {
+                "IPProtocol": "tcp",
+                "ports": [
+                  "22"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "allow-https",
+            "direction": "INGRESS",
+            "sourceRanges": [
+              "0.0.0.0/0"
+            ],
+            "allowed": [
+              {
+                "IPProtocol": "tcp",
+                "ports": [
+                  "443"
+                ]
+              }
+            ]
+          }
+        ],
+        "service_account_keys": [
+          {
+            "name": "projects/demo-prod/serviceAccounts/legacy-exporter@demo-prod.iam.gserviceaccount.com/keys/8f3a1c2b9d0e4f5a6b7c",
+            "keyType": "USER_MANAGED",
+            "validAfterTime": "2026-03-02T10:00:00Z"
+          },
+          {
+            "name": "projects/demo-prod/serviceAccounts/ci@demo-prod.iam.gserviceaccount.com/keys/1a2b3c4d5e6f7a8b9c0d",
+            "keyType": "USER_MANAGED",
+            "validAfterTime": "2026-11-01T10:00:00Z"
+          }
+        ],
+        "sql_instances": [
+          {
+            "name": "orders-db",
+            "settings": {
+              "ipConfiguration": {
+                "ipv4Enabled": true,
+                "authorizedNetworks": [
+                  {
+                    "value": "0.0.0.0/0"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "name": "analytics-db",
+            "settings": {
+              "ipConfiguration": {
+                "ipv4Enabled": false,
+                "privateNetwork": "projects/demo-prod/global/networks/vpc"
+              }
+            }
+          }
+        ],
+        "instances": [
+          {
+            "name": "rpc-node-1",
+            "serviceAccounts": [
+              {
+                "email": "123456789-compute@developer.gserviceaccount.com",
+                "scopes": [
+                  "https://www.googleapis.com/auth/cloud-platform"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "rpc-node-2",
+            "serviceAccounts": [
+              {
+                "email": "rpc-node@demo-prod.iam.gserviceaccount.com",
+                "scopes": [
+                  "https://www.googleapis.com/auth/cloud-platform"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "demo-staging": {
+        "iam_policy": {
+          "bindings": [
+            {
+              "role": "roles/viewer",
+              "members": [
+                "group:engineering@example.com"
+              ]
+            }
+          ]
+        },
+        "buckets": [],
+        "firewalls": [],
+        "service_account_keys": [],
+        "sql_instances": null,
+        "instances": []
+      }
+    }
+  },
+  "digitalocean": {
+    "firewalls": [
+      {
+        "name": "rpc-edge",
+        "droplet_ids": [
+          101
+        ],
+        "tags": [
+          "rpc"
+        ],
+        "inbound_rules": [
+          {
+            "protocol": "tcp",
+            "ports": "22",
+            "sources": {
+              "addresses": [
+                "0.0.0.0/0",
+                "::/0"
+              ]
+            }
+          },
+          {
+            "protocol": "tcp",
+            "ports": "8545",
+            "sources": {
+              "load_balancer_uids": [
+                "lb-1"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "droplets": [
+      {
+        "id": 101,
+        "name": "rpc-do-1",
+        "tags": [
+          "rpc"
+        ]
+      },
+      {
+        "id": 102,
+        "name": "rpc-do-2",
+        "tags": [
+          "rpc"
+        ]
+      },
+      {
+        "id": 103,
+        "name": "scratch-box",
+        "tags": []
+      }
+    ],
+    "databases": [
+      {
+        "id": "db-1",
+        "name": "indexer-pg",
+        "firewall_rules": []
+      },
+      {
+        "id": "db-2",
+        "name": "metrics-pg",
+        "firewall_rules": [
+          {
+            "type": "tag",
+            "value": "rpc"
+          }
+        ]
+      }
+    ]
+  }
+}

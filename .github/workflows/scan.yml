@@ -1,0 +1,73 @@
+# Daily read-only scan. Configure before enabling:
+#   vars.GCP_WORKLOAD_IDENTITY_PROVIDER, vars.GCP_SCANNER_SERVICE_ACCOUNT, vars.GCP_PROJECTS (space separated)
+#   secrets.DIGITALOCEAN_TOKEN (read scope)
+# The findings database is carried between runs as an artifact so open findings keep their history.
+name: scan
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # Workload Identity Federation, no key file
+  actions: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    if: vars.GCP_PROJECTS != ''
+    env:
+      HAS_DO: ${{ secrets.DIGITALOCEAN_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SCANNER_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - uses: digitalocean/action-doctl@v2
+        if: env.HAS_DO == 'true'
+        with:
+          token: ${{ secrets.DIGITALOCEAN_TOKEN }}
+
+      - name: Restore the previous findings database
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list --workflow scan.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$run_id" ]; then gh run download "$run_id" --name findings-db --dir . || true; fi
+
+      - name: Collect (read-only)
+        env:
+          GCP_PROJECTS: ${{ vars.GCP_PROJECTS }}
+        run: |
+          args=""
+          for p in $GCP_PROJECTS; do args="$args --gcp-project $p"; done
+          if [ "$HAS_DO" = "true" ]; then args="$args --digitalocean"; fi
+          python -m findings collect $args -o snapshot.json
+
+      - name: Scan
+        run: python -m findings scan snapshot.json --db findings.db --summary summary.md
+
+      - name: Summary for the team
+        run: cat summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: findings-db
+          path: findings.db
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: findings-report-${{ github.run_id }}
+          path: |
+            summary.md
+            snapshot.json
