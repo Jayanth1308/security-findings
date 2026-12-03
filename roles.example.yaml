@@ -1,0 +1,6 @@
+# Who can open the dashboard. Everyone else gets 403, and every request is logged.
+viewers:
+  - engineering-lead@example.com
+reviewers:
+  - sre@example.com
+  - security@example.com

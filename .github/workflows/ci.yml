@@ -2,7 +2,11 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -12,6 +16,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Test
-        working-directory: findings
-        run: python -m unittest test_tracker.py
+          cache: pip
+      - run: pip install -r requirements.txt ruff
+      - run: ruff check . && ruff format --check .
+      - name: Unit tests (checks, lifecycle, dashboard access, collector)
+        run: python -m unittest discover -s tests -t . -v
+      - name: Three-day demo on the sample snapshots
+        run: |
+          for day in day1 day2 day3; do
+            python -m findings scan "sample/snapshot-$day.json" --db demo.db > /dev/null
+          done
+          python -m findings report --db demo.db >> "$GITHUB_STEP_SUMMARY"

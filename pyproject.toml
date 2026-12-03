@@ -1,0 +1,13 @@
+[project]
+name = "security-findings"
+version = "0.2.0"
+description = "Read-only cloud security checks for GCP and DigitalOcean, tracked until each finding is fixed."
+requires-python = ">=3.11"
+dependencies = ["PyYAML>=6"]
+
+[tool.ruff]
+line-length = 160
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
