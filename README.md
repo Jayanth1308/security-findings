@@ -1,5 +1,7 @@
 # Security findings
 
+[![ci](https://github.com/Jayanth1308/security-findings/actions/workflows/ci.yml/badge.svg)](https://github.com/Jayanth1308/security-findings/actions/workflows/ci.yml) ![python](https://img.shields.io/badge/python-3.12-blue) ![license](https://img.shields.io/badge/license-MIT-green)
+
 A read-only scanner for GCP and DigitalOcean that keeps every finding open until it is fixed, reopens it if the problem comes back, and says so when it cannot see something instead of guessing.
 
 > **About this repo.** This is a public, runnable example of the approach behind a security dashboard I built at work. It is not that system, which stays private. The snapshots in `sample/` are synthetic: the projects, buckets and accounts in them do not exist.
